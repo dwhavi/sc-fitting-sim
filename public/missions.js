@@ -35,7 +35,8 @@
   }
   function givers() {
     const seen = {};
-    sysItems().forEach(m => (m.g || []).forEach(g => { seen[g] = (seen[g] || 0) + 1; }));
+    // 선택한 항성계 + 분류에 해당하는 미션의 발주처만 표시 (해석 안 된 '~mission(' 자리표시자 제외)
+    sysItems().filter(m => cat === 'all' || m.c === cat).forEach(m => (m.g || []).forEach(g => { if (!g.startsWith('~mission(')) seen[g] = (seen[g] || 0) + 1; }));
     return Object.entries(seen).sort((a, b) => b[1] - a[1]);
   }
   function filtered() {
@@ -120,6 +121,7 @@
       cs.map(([c, n]) => `<button class="chip${cat === c ? ' on' : ''}" data-cat="${esc(c)}">${esc(c)} <span class="pf-n">${n}</span></button>`).join('');
     $('msTabs').querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { cat = b.dataset.cat; renderTabs(); render(); });
     const gs = givers();
+    if (giver !== 'all' && !gs.some(([g]) => g === giver)) giver = 'all';
     $('msGiver').innerHTML = `<option value="all">발주처 전체</option>` + gs.map(([g, n]) => `<option value="${esc(g)}"${g === giver ? ' selected' : ''}>${esc(g)} (${n})</option>`).join('');
   }
 
