@@ -170,6 +170,16 @@ main>*{min-width:0}.stat{min-width:0;overflow-wrap:anywhere}
 /* 스타도감 (기획안 3·4) */
 #codexView{display:block;max-width:1760px}
 #codexView[hidden]{display:none}
+#missionView{display:block;max-width:1760px}
+#missionView[hidden]{display:none}
+#msBody{display:block;gap:12px;padding:12px;align-items:start}
+#msGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;min-width:0}
+.ms-chk{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--dim);cursor:pointer;white-space:nowrap}
+.ms-bp{align-self:flex-start;font-size:11px;font-weight:700;color:var(--ok);background:#0e3d24;border:1px solid #1e6e42;border-radius:4px;padding:1px 6px}
+.ms-ill{align-self:flex-start;font-size:11px;font-weight:700;color:var(--bad);background:#2a1114;border:1px solid #6e1e1e;border-radius:4px;padding:1px 6px}
+.ms-dim{color:var(--dim);font-size:11px;font-weight:400}
+.ms-note{margin-top:10px;line-height:1.5}
+@media(max-width:860px){#msGrid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}#msBody{padding:8px}}
 .cx-head{padding:12px 12px 0}
 .cx-tabs{display:flex;gap:6px;flex-wrap:wrap}
 .cx-filters{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
@@ -241,6 +251,7 @@ body.cx-modal-open{overflow:hidden}
 <nav class="main-nav" id="mainNav">
   <button data-view="fitting" class="active">함선피팅</button>
   <button data-view="codex">스타도감</button>
+  <button data-view="mission">미션도감</button>
 </nav>
 <div id="authArea" class="auth-area"></div>
 </header>
@@ -336,9 +347,24 @@ body.cx-modal-open{overflow:hidden}
     <div id="cxGrid"></div>
   </div>
 </main>
+<main id="missionView" hidden>
+  <div class="cx-head">
+    <div class="cx-tabs" id="msTabs"></div>
+    <div class="cx-filters">
+      <input id="msSearch" placeholder="미션명·발주처·청사진·지역 검색">
+      <select id="msGiver"></select>
+      <label class="ms-chk"><input type="checkbox" id="msBp" style="width:auto"> 청사진 보상만</label>
+    </div>
+    <div class="cx-sub" id="msMeta" style="margin-top:6px"></div>
+  </div>
+  <div id="msBody">
+    <div id="msGrid"></div>
+  </div>
+</main>
 <div id="mbbar">
   <button data-mb="fitting" class="active">⚙️ 피팅</button>
   <button data-mb="codex">📖 도감</button>
+  <button data-mb="mission">📜 미션</button>
   <button data-mb="save">💾 저장</button>
   <button data-mb="opt">🎯 최적</button>
 </div>
@@ -347,9 +373,10 @@ body.cx-modal-open{overflow:hidden}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=1"></script>
 <script src="auth.js?v=1"></script>
-<script src="app.js?v=150"></script>
+<script src="app.js?v=151"></script>
 <script src="fit.js?v=11"></script>
 <script src="cloud.js?v=5"></script>
 <script src="codex.js?v=18"></script>
+<script src="missions.js?v=1"></script>
 </body>
 </html>
