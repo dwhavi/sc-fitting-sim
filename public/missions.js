@@ -6,7 +6,11 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
   const fmt0 = n => n == null ? '없음' : Math.round(n).toLocaleString('en-US');
   const dbgName = s => esc(String(s || '').replace(/^(PU_|FTL_)/, '').replace(/_/g, ' '));
-  const titleOf = m => m.t ? esc(m.t) : `<span class="ms-dim">${dbgName(m.dbg)} (제목 데이터 없음 · 내부 이름)</span>`;
+  const titleHtml = t => {
+    const ko = TITLE_KO[t];
+    return `<span class="ms-title-stack"><span class="ms-title-en">${esc(t)}</span>${ko ? `<span class="ms-title-ko">${esc(ko)}</span>` : ''}</span>`;
+  };
+  const titleOf = m => m.t ? titleHtml(m.t) : `<span class="ms-dim">${dbgName(m.dbg)} (제목 데이터 없음 · 내부 이름)</span>`;
   // 설명 본문: <EM4> 강조를 살리고 줄바꿈 유지
   const fmtDesc = s => esc(s)
     .replace(/&lt;EM\d&gt;/g, '<b class="ms-em">').replace(/&lt;\/EM\d&gt;/g, '</b>')
@@ -15,7 +19,7 @@
   const SYS = [['Stanton', '스탠턴'], ['Pyro', '파이로'], ['Nyx', '닉스']];
   const sysKo = id => (SYS.find(s => s[0] === id) || [id, id])[1];
 
-  let DATA = null, KO = {}, built = false;
+  let DATA = null, KO = {}, TITLE_KO = {}, built = false;
   let sys = 'Stanton', cat = 'all', q = '', onlyBp = false, giver = 'all';
 
   const CAT_ORDER = ['용병', '현상금 사냥', '배달', '커리어', '운송', '운송 (로컬)', '운송 (행성 내)', '운송 (항성계 내)', '운송 (항성계간)', '조사', '우선 임무', '샐비지', '함선 채광', '지상 차량 채광', '수동 채광', '채광', '급유', '정비', '수집', '수색', '레이싱', '서비스 비컨', '약속', '위켈로 (탈것)', '위켈로 (기타 아이템)', '바탈리아', 'RSI 디스커버리 이벤트', 'PvP', '연구', 'ECN 경보', '기타'];
@@ -140,7 +144,7 @@
     const rows = [];
     const row = (k, v) => { if (v) rows.push(`<tr><td>${k}</td><td>${v}</td></tr>`); };
     row('분류', esc(m.c) + (m.n > 1 ? ` · 같은 미션 변형 ${m.n}개(지역·조건별 계약 묶음)` : ''));
-    if (m.tv && m.tv.length > 1) row('제목 변형', m.tv.map(x => esc(x)).join('<br>') + '<br><span class="ms-dim">같은 미션이 수락 때마다 이 중 하나의 제목으로 표시됨</span>');
+    if (m.tv && m.tv.length > 1) row('제목 변형', m.tv.map(titleHtml).join('<br>') + '<br><span class="ms-dim">같은 미션이 수락 때마다 이 중 하나의 제목으로 표시됨</span>');
     row('발주처', esc((m.g || []).join(', ') || '데이터 없음'));
     row('항성계', (m.sys && m.sys.length) ? esc(m.sys.map(sysKo).join(' · ')) : '<span class="ms-dim">데이터 없음 — 전 항성계에서 나올 수 있음</span>');
     row('보상', esc(rewardText(m)));
@@ -155,7 +159,7 @@
     if (m.tm) row('소요 시간(데이터 기준)', m.tm[0] === m.tm[1] ? m.tm[0] + '분' : m.tm[0] + ' ~ ' + m.tm[1] + '분');
     const d = document.createElement('div');
     d.id = 'msModal'; d.className = 'cx-modal-back';
-    d.innerHTML = `<div class="cx-modal panel" role="dialog" aria-modal="true"><h3>${titleOf(m)}<button class="modal-x cx-close" id="msClose" aria-label="닫기">✕</button></h3>
+    d.innerHTML = `<div class="cx-modal panel" role="dialog" aria-modal="true"><h3><span class="ms-modal-title">${titleOf(m)}</span><button class="modal-x cx-close" id="msClose" aria-label="닫기">✕</button></h3>
       <div class="cx-d-sub"><b>${esc(m.c)}</b> · ${esc((m.g || []).join(', ') || '발주처 데이터 없음')}</div>
       ${descBlock(m)}
       <table class="cx-d-table">${rows.join('')}</table>
@@ -177,6 +181,10 @@
       const rk = await fetch('missions_ko.json?v=1', { cache: 'no-store' });
       if (rk.ok) KO = (await rk.json()).ko || {};
     } catch (e) { KO = {}; }
+    try {
+      const rt = await fetch('missions_titles_ko.json?v=1', { cache: 'no-store' });
+      if (rt.ok) TITLE_KO = (await rt.json()).ko || {};
+    } catch (e) { TITLE_KO = {}; }
     renderSysTabs();
     renderTabs();
     $('msSearch').oninput = () => { q = $('msSearch').value.trim().toLowerCase(); render(); };
