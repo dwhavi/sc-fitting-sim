@@ -225,6 +225,18 @@ main>*{min-width:0}.stat{min-width:0;overflow-wrap:anywhere}
 .cx-thumb.none{display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--dim)}
 .cx-cat{font-size:11px;color:var(--acc)}
 .cx-modal-back{position:fixed;inset:0;background:rgba(3,7,12,.72);z-index:60;display:flex;align-items:center;justify-content:center;padding:16px}
+.ms-sys{display:flex;gap:8px;margin-bottom:10px}
+.ms-sys-btn{flex:1;padding:12px 8px;font-size:15px;font-weight:700;background:#0e141c;border:1px solid var(--line);border-radius:10px;color:var(--txt);cursor:pointer;font-family:inherit}
+.ms-sys-btn:hover{background:#16222f}
+.ms-sys-btn.on{border-color:var(--acc);background:#16222f;color:var(--acc)}
+.ms-sys-btn .n{font-weight:400;font-size:12px;color:var(--dim);margin-left:6px}
+.ms-desc{margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#0c1219}
+.ms-desc h4{margin:0 0 6px;font-size:12px;color:var(--dim);font-weight:600}
+.ms-desc .ko{font-size:13px;line-height:1.65}
+.ms-desc .en{margin-top:10px;padding-top:8px;border-top:1px dashed var(--line);font-size:12px;line-height:1.55;color:var(--dim)}
+.ms-desc .en h4{margin:0 0 6px}
+.ms-em{color:var(--acc);font-weight:600}
+.ms-noloc{margin-top:6px;font-size:11px;color:var(--dim)}
 .cx-modal{width:min(560px,100%);max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.6)}
 .cx-modal h3{margin:0 0 6px;font-size:16px;display:flex;align-items:center;gap:6px}
 .cx-modal .cx-close{display:inline-block;margin-left:auto}
@@ -349,6 +361,7 @@ body.cx-modal-open{overflow:hidden}
 </main>
 <main id="missionView" hidden>
   <div class="cx-head">
+    <div class="ms-sys" id="msSys"></div>
     <div class="cx-tabs" id="msTabs"></div>
     <div class="cx-filters">
       <input id="msSearch" placeholder="미션명·발주처·청사진·지역 검색">
@@ -373,10 +386,10 @@ body.cx-modal-open{overflow:hidden}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=1"></script>
 <script src="auth.js?v=1"></script>
-<script src="app.js?v=151"></script>
+<script src="app.js?v=152"></script>
 <script src="fit.js?v=11"></script>
 <script src="cloud.js?v=5"></script>
-<script src="codex.js?v=18"></script>
-<script src="missions.js?v=1"></script>
+<script src="codex.js?v=19"></script>
+<script src="missions.js?v=2"></script>
 </body>
 </html>

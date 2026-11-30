@@ -8,22 +8,95 @@
     python3 build_missions.py [scunpacked-data 경로]
 경로가 없으면 /downloads/scunpacked 또는 ./scunpacked-data 를 찾는다.
 """
-import json, glob, os, re, sys, collections, subprocess
+import json, glob, os, re, sys, collections, subprocess, hashlib
 
 def find_scunpacked():
     for p in sys.argv[1:] or []:
         if os.path.isdir(os.path.join(p, 'contracts')): return p
     for p in ('/downloads/scunpacked', 'scunpacked-data', '../scunpacked-data'):
         if os.path.isdir(os.path.join(p, 'contracts')): return p
-    # 없으면 contracts/factions 만 sparse clone
+    # 없으면 contracts/starmap.json 만 sparse clone
     tgt = 'scunpacked-data'
-    print('scunpacked-data clone 중 (contracts만)...')
+    print('scunpacked-data clone 중 (contracts + starmap)...')
     subprocess.run(['git', 'clone', '--filter=blob:none', '--no-checkout', '--depth', '1',
                     'https://github.com/StarCitizenWiki/scunpacked-data.git', tgt], check=True)
     subprocess.run(['git', '-C', tgt, 'sparse-checkout', 'init', '--cone'], check=True)
     subprocess.run(['git', '-C', tgt, 'sparse-checkout', 'set', 'contracts'], check=True)
+    subprocess.run(['git', '-C', tgt, 'sparse-checkout', 'set', 'contracts', 'starmap.json'], check=True)
     subprocess.run(['git', '-C', tgt, 'checkout', 'master'], check=True)
     return tgt
+
+SYSTEMS = ('Stanton', 'Pyro', 'Nyx')
+
+def load_starmap_systems(root):
+    """starmap.json 의 부모 체인으로 각 위치 UUID/이름이 어느 항성계 소속인지 계산.
+
+    반환: (byuuid, byname) — UUID→항성계, 위치 이름→{항성계,...} (동명이소 가능)
+    starmap.json 이 없으면 ({}, {}) — 항성계 정보 없이 빌드.
+    """
+    path = os.path.join(root, 'starmap.json')
+    if not os.path.isfile(path):
+        print('주의: starmap.json 없음 — 항성계 구분 생략')
+        return {}, {}
+    sm = json.load(open(path, encoding='utf-8'))
+    byid = {e['UUID']: e for e in sm}
+    def root_name(uuid):
+        e = byid.get(uuid); seen = set()
+        while e and e.get('ParentUUID') and e['ParentUUID'] in byid and e['UUID'] not in seen:
+            seen.add(e['UUID']); e = byid[e['ParentUUID']]
+        return re.sub(r' System$', '', (e.get('Name') or '') if e else '')
+    byuuid = {u: root_name(u) for u in byid}
+    byname = collections.defaultdict(set)
+    for e in sm:
+        rn = byuuid[e['UUID']]
+        if rn in SYSTEMS and e.get('Name'):
+            byname[e['Name']].add(rn)
+    return byuuid, byname
+
+def mission_systems(d, byuuid, byname):
+    """계약 하나가 속한 항성계 집합. 수락 지역(코드→해석 위치), 필수 지역, 위치 풀을 모두 사용."""
+    out = set()
+    def add_rl(rl):
+        u = rl.get('UUID')
+        if u and byuuid.get(u) in SYSTEMS:
+            out.add(byuuid[u])
+        elif rl.get('Name') in byname:
+            out.update(byname[rl['Name']])
+    for al in d.get('AvailabilityLocations') or []:
+        for rl in al.get('ResolvedLocations') or []:
+            add_rl(rl)
+        nm = al.get('Name')
+        if nm and not out and nm in byname:
+            out.update(byname[nm])
+    for rl in d.get('RequiredLocations') or []:
+        if isinstance(rl, dict):
+            add_rl(rl)
+    for pool in (d.get('LocationPools') or {}).values():
+        for rl in (pool or {}).get('ResolvedLocations') or []:
+            add_rl(rl)
+    return out
+
+def clean_desc(s):
+    """설명 문자열 정리. <EM4>, [토큰] 표기는 그대로 둔다(원문 보존)."""
+    if not s: return None
+    s = s.replace('\r\n', '\n').replace('\r', '\n')
+    s = re.sub(r'\n{3,}', '\n\n', s).strip()
+    return s if s and not is_placeholder(s) else None
+
+def pick_desc(d, gtok=None):
+    """계약의 대표 설명 후보. [KEY] / ~mission(KEY) 형태면 MissionTokens(또는 전역 토큰)으로 해석."""
+    for raw in (d.get('DisplayDescription'), d.get('Description')):
+        s = clean_desc(raw)
+        if not s: continue
+        m = TOKEN_RE.match(s)
+        key = m.group(1) if m else (s.strip('[]') if BRACKET_RE.match(s) else None)
+        if key is None:
+            return s
+        vals = (d.get('MissionTokens') or {}).get(key) or (gtok or {}).get(key) or []
+        vals = [clean_desc(v) for v in vals]
+        vals = [v for v in vals if v]
+        if vals: return vals[0]
+    return None
 
 TOKEN_RE = re.compile(r'^~mission\((.+)\)$')
 BRACKET_RE = re.compile(r'^\[.+\]$')
@@ -94,6 +167,7 @@ def main():
     except Exception:
         ver = 'unknown'
     files = glob.glob(os.path.join(root, 'contracts', '*.json'))
+    byuuid, byname = load_starmap_systems(root)
     # 전역 제목 토큰 사전: 토큰 값이 없는 파일도 다른 파일의 MissionTokens 로 해석
     gtok = collections.defaultdict(collections.Counter)
     for f in files:
@@ -135,6 +209,7 @@ def main():
             'bp': {}, 'loc': collections.Counter(),
             'ill': 0, 'share': 0, 'once': 0, 'n': 0,
             'tmin': None, 'tmax': None, 'items': collections.Counter(),
+            'sys': set(), 'desc': collections.Counter(),
         })
         g['n'] += 1
         t, variants = resolve_title(d, gtok)
@@ -191,6 +266,9 @@ def main():
         for rl in d.get('RequiredLocations') or []:
             nm = rl.get('Name') if isinstance(rl, dict) else None
             if nm: g['loc'][locmap.get(nm, nm)] += 1
+        g['sys'] |= mission_systems(d, byuuid, byname)
+        dd = pick_desc(d, gtok)
+        if dd: g['desc'][dd] += 1
         if d.get('Illegal'): g['ill'] += 1
         if d.get('Shareable'): g['share'] += 1
         if d.get('OnceOnly'): g['once'] += 1
@@ -257,6 +335,12 @@ def main():
         if bp: m['bp'] = bp
         loc = [x for x, _ in g['loc'].most_common(12)]
         if loc: m['loc'] = loc
+        if g['sys']:
+            m['sys'] = [s for s in SYSTEMS if s in g['sys']]
+        if g['desc']:
+            m['desc'] = g['desc'].most_common(1)[0][0]
+            m['desch'] = hashlib.sha1(m['desc'].encode('utf-8')).hexdigest()[:16]
+            if len(g['desc']) > 1: m['descv'] = len(g['desc'])
         fl = []
         if g['ill']: fl.append('불법')
         if g['once'] == g['n']: fl.append('1회성')
@@ -274,6 +358,8 @@ def main():
             'contractsTotal': total,
             'contractsReleased': released,
             'missionGroups': len(out),
+            'groupsWithSystem': sum(1 for m in out if m.get('sys')),
+            'groupsWithDesc': sum(1 for m in out if m.get('desc')),
         },
         'items': out,
     }

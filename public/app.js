@@ -156,6 +156,20 @@ const CAREER_ICON = {'Combat':'⚔️','Ground':'🛞','Industrial':'⛏️','Co
 function shipSuper(career){ if(career==='Combat'||career==='Ground') return {t:'군사',i:'⚔️'}; if(career==='Industrial') return {t:'산업',i:'⛏️'}; if(career==='Competition') return {t:'경기',i:'🏁'}; return {t:'민간',i:'🛸'}; }
 function shipBadge(s){ const sp=shipSuper(s.career||''); const ic=CAREER_ICON[s.career]||sp.i; return `<span class="badge">${sp.i} ${sp.t}</span><span class="badge">${ic} ${s.career||'?'}</span><span class="badge">S${s.size}</span>`; }
 function closeModal(){ $('modalRoot').innerHTML=''; }
+// 사이트 공통: 모달 바깥(배경) 영역 클릭으로 닫기 — × 버튼과 병행 (2026-11-30 사용자 요청)
+document.addEventListener('click', e => {
+  const t = e.target;
+  if (!(t instanceof Element)) return;
+  if (t.classList.contains('modal-ov')) {
+    if (t.id === 'cq-ov' && window.cqClose) window.cqClose();
+    else if (t.id === 'mov') closeModal();
+    else t.remove(); // 클라우드 저장/댓글 등 독립 오버레이
+  } else if (t.classList.contains('cx-modal-back')) {
+    if (t.id === 'cxModal' && window.cxCloseModal) window.cxCloseModal();
+    else if (t.id === 'msModal' && window.msCloseModal) window.msCloseModal();
+    else { t.remove(); if (!document.querySelector('.cx-modal-back')) document.body.classList.remove('cx-modal-open'); }
+  }
+});
 function shipStatusOf(s){ return (SHIP_STATUS && SHIP_STATUS.ships && SHIP_STATUS.ships[s.class]) || null; }
 function shipWarnHTML(s){ const st = shipStatusOf(s); return (st && st.st === 'special') ? `<span style="color:var(--warn)">⚠ ${st.note || '구현됐으나 획득 경로가 제한된 특수 함선'}</span>` : ''; }
 function shipCurHTML(s){ const sp=shipSuper(s.career||''); const ic=CAREER_ICON[s.career]||sp.i; const warn=shipWarnHTML(s); return `${ic} <b>${s.name}</b>${warn?' <span class="badge" style="color:var(--warn)">⚠ 특수</span>':''}<br><span style="color:var(--dim)">${sp.t} · ${s.career||''}${s.role?' · '+s.role:''} · S${s.size} · 👥 ${s.crew??'—'} · 📦 ${s.cargo??'—'}</span>${warn?'<br>'+warn:''}`; }

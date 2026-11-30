@@ -1,28 +1,41 @@
 // 미션도감 — missions.json(scunpacked 게임 파일 추출 데이터)만 표시. 없는 값은 '데이터 없음', 추정 안 함.
+// 항성계 탭: sys 필드는 starmap 부모 체인으로 계산한 소속 항성계. 지역 데이터가 없는 미션은 모든 탭에 표시하되 뱃지로 표기.
+// 설명: desc(영문 원문, 정본) + missions_ko.json(기계번역 참고용) 병기.
 (function () {
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
   const fmt0 = n => n == null ? '없음' : Math.round(n).toLocaleString('en-US');
   const dbgName = s => esc(String(s || '').replace(/^(PU_|FTL_)/, '').replace(/_/g, ' '));
   const titleOf = m => m.t ? esc(m.t) : `<span class="ms-dim">${dbgName(m.dbg)} (제목 데이터 없음 · 내부 이름)</span>`;
+  // 설명 본문: <EM4> 강조를 살리고 줄바꿈 유지
+  const fmtDesc = s => esc(s)
+    .replace(/&lt;EM\d&gt;/g, '<b class="ms-em">').replace(/&lt;\/EM\d&gt;/g, '</b>')
+    .replace(/\n/g, '<br>');
 
-  let DATA = null, built = false;
-  let cat = 'all', q = '', onlyBp = false, giver = 'all';
+  const SYS = [['Stanton', '스탠턴'], ['Pyro', '파이로'], ['Nyx', '닉스']];
+  const sysKo = id => (SYS.find(s => s[0] === id) || [id, id])[1];
+
+  let DATA = null, KO = {}, built = false;
+  let sys = 'Stanton', cat = 'all', q = '', onlyBp = false, giver = 'all';
 
   const CAT_ORDER = ['용병', '현상금 사냥', '배달', '커리어', '운송', '운송 (로컬)', '운송 (행성 내)', '운송 (항성계 내)', '운송 (항성계간)', '조사', '우선 임무', '샐비지', '함선 채광', '지상 차량 채광', '수동 채광', '채광', '급유', '정비', '수집', '수색', '레이싱', '서비스 비컨', '약속', '위켈로 (탈것)', '위켈로 (기타 아이템)', '바탈리아', 'RSI 디스커버리 이벤트', 'PvP', '연구', 'ECN 경보', '기타'];
 
+  // 지역 데이터가 없는 미션(sys 없음)은 어느 항성계에서든 나올 수 있으므로 모든 탭에 포함
+  const inSys = m => !m.sys || !m.sys.length || m.sys.includes(sys);
+  const sysItems = () => DATA.items.filter(inSys);
+
   function cats() {
     const seen = {};
-    DATA.items.forEach(m => { seen[m.c] = (seen[m.c] || 0) + 1; });
+    sysItems().forEach(m => { seen[m.c] = (seen[m.c] || 0) + 1; });
     return CAT_ORDER.filter(c => seen[c]).map(c => [c, seen[c]]);
   }
   function givers() {
     const seen = {};
-    DATA.items.forEach(m => (m.g || []).forEach(g => { seen[g] = (seen[g] || 0) + 1; }));
+    sysItems().forEach(m => (m.g || []).forEach(g => { seen[g] = (seen[g] || 0) + 1; }));
     return Object.entries(seen).sort((a, b) => b[1] - a[1]);
   }
   function filtered() {
-    return DATA.items.filter(m =>
+    return sysItems().filter(m =>
       (cat === 'all' || m.c === cat) &&
       (giver === 'all' || (m.g || []).includes(giver)) &&
       (!onlyBp || (m.bp || []).length > 0) &&
@@ -55,6 +68,7 @@
 
   function card(m, i) {
     const bp = (m.bp || []).length;
+    const noLoc = !m.sys || !m.sys.length;
     return `<button class="cx-card" data-mi="${i}">
       <div class="cx-top"><span class="cx-cat">${esc(m.c)}</span><span class="cx-sub">${m.n > 1 ? '변형 ' + m.n + '개' : ''}</span></div>
       <div class="cx-name">${titleOf(m)}</div>
@@ -65,6 +79,7 @@
       </div>
       ${bp ? `<div class="ms-bp">📐 청사진 ${bp}종</div>` : ''}
       ${(m.fl || []).includes('불법') ? '<div class="ms-ill">⚠ 불법</div>' : ''}
+      ${noLoc ? '<div class="ms-noloc">지역 데이터 없음 — 전 항성계 가능</div>' : ''}
     </button>`;
   }
 
@@ -83,6 +98,17 @@
     $('msGrid').querySelectorAll('[data-mi]').forEach(b => b.onclick = () => openModal(DATA.items[+b.dataset.mi]));
   }
 
+  function renderSysTabs() {
+    $('msSys').innerHTML = SYS.map(([id, ko]) => {
+      const n = DATA.items.filter(m => !m.sys || !m.sys.length || m.sys.includes(id)).length;
+      return `<button class="ms-sys-btn${sys === id ? ' on' : ''}" data-sys="${id}">${ko} <span class="n">${n}</span></button>`;
+    }).join('');
+    $('msSys').querySelectorAll('[data-sys]').forEach(b => b.onclick = () => {
+      sys = b.dataset.sys; cat = 'all'; giver = 'all';
+      renderSysTabs(); renderTabs(); render();
+    });
+  }
+
   function renderTabs() {
     const cs = cats();
     const total = cs.reduce((s, [, n]) => s + n, 0);
@@ -93,7 +119,22 @@
     $('msGiver').innerHTML = `<option value="all">발주처 전체</option>` + gs.map(([g, n]) => `<option value="${esc(g)}"${g === giver ? ' selected' : ''}>${esc(g)} (${n})</option>`).join('');
   }
 
+  function descBlock(m) {
+    if (!m.desc) {
+      return `<div class="ms-desc"><h4>미션 내용</h4><div class="ms-dim">데이터 없음</div></div>`;
+    }
+    const ko = m.desch && KO[m.desch];
+    const koPart = ko
+      ? `<h4>미션 내용 · 한글 번역 (기계번역 참고용 — 정확한 내용은 아래 원문 기준)</h4><div class="ko">${fmtDesc(ko)}</div>`
+      : `<h4>미션 내용</h4><div class="ms-dim">한글 번역 데이터 없음 — 원문만 표시합니다.</div>`;
+    return `<div class="ms-desc">${koPart}
+      <div class="en"><h4>원문 (English · 정본)</h4>${fmtDesc(m.desc)}</div>
+      ${m.descv > 1 ? '<div class="ms-dim" style="margin-top:8px">지역·조건 변형마다 문구가 조금씩 다를 수 있으며, 대표 1건을 표시했습니다.</div>' : ''}
+    </div>`;
+  }
+
   function closeModal() { const o = $('msModal'); if (o) o.remove(); document.body.classList.remove('cx-modal-open'); }
+  window.msCloseModal = closeModal; // 사이트 공통: 바깥 영역 클릭 닫기 훅
   function openModal(m) {
     closeModal();
     const rows = [];
@@ -101,6 +142,7 @@
     row('분류', esc(m.c) + (m.n > 1 ? ` · 같은 미션 변형 ${m.n}개(지역·조건별 계약 묶음)` : ''));
     if (m.tv && m.tv.length > 1) row('제목 변형', m.tv.map(x => esc(x)).join('<br>') + '<br><span class="ms-dim">같은 미션이 수락 때마다 이 중 하나의 제목으로 표시됨</span>');
     row('발주처', esc((m.g || []).join(', ') || '데이터 없음'));
+    row('항성계', (m.sys && m.sys.length) ? esc(m.sys.map(sysKo).join(' · ')) : '<span class="ms-dim">데이터 없음 — 전 항성계에서 나올 수 있음</span>');
     row('보상', esc(rewardText(m)));
     row('평판 획득', repText(m) || '데이터 없음');
     if (m.replost && m.replost.length) row('평판 손실(실패 등)', m.replost.map(r => esc(r.f) + ': <b>' + r.a.map(x => fmt0(x)).join('/') + '</b>').join('<br>'));
@@ -115,21 +157,27 @@
     d.id = 'msModal'; d.className = 'cx-modal-back';
     d.innerHTML = `<div class="cx-modal panel" role="dialog" aria-modal="true"><h3>${titleOf(m)}<button class="modal-x cx-close" id="msClose" aria-label="닫기">✕</button></h3>
       <div class="cx-d-sub"><b>${esc(m.c)}</b> · ${esc((m.g || []).join(', ') || '발주처 데이터 없음')}</div>
+      ${descBlock(m)}
       <table class="cx-d-table">${rows.join('')}</table>
       <div class="cx-sub ms-note">출처: ${esc(DATA.meta.source)} · 게임 버전 ${esc(DATA.meta.gameVersion)}. 게임 파일 추출 값이라 실제 패치·서버 상태에 따라 다를 수 있습니다. 값이 없는 항목은 '데이터 없음'이며 추정값이 아닙니다.</div></div>`;
     document.body.appendChild(d); document.body.classList.add('cx-modal-open');
-    $('msClose').onclick = closeModal; // 사이트 전체 규칙: 모달은 × 버튼으로만 닫힘
+    $('msClose').onclick = closeModal; // 바깥 영역 클릭 닫기는 공통 핸들러(app.js)가 처리
   }
 
   async function build() {
     try {
-      const r = await fetch('missions.json?v=1', { cache: 'no-store' });
+      const r = await fetch('missions.json?v=2', { cache: 'no-store' });
       if (!r.ok) throw new Error('HTTP ' + r.status);
       DATA = await r.json();
     } catch (e) {
       $('msGrid').innerHTML = '<div class="cx-empty">미션 데이터를 불러오지 못했습니다.</div>';
       return;
     }
+    try {
+      const rk = await fetch('missions_ko.json?v=1', { cache: 'no-store' });
+      if (rk.ok) KO = (await rk.json()).ko || {};
+    } catch (e) { KO = {}; }
+    renderSysTabs();
     renderTabs();
     $('msSearch').oninput = () => { q = $('msSearch').value.trim().toLowerCase(); render(); };
     $('msGiver').onchange = () => { giver = $('msGiver').value; render(); };

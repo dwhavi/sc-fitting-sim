@@ -103,6 +103,7 @@
     p.querySelector('[data-est]').innerHTML = h || '<span class="cx-sub">이 무기는 절대값 추정이 가능한 단일 슬롯 스탯이 없습니다.</span>';
   }
   function closeCraft() { const o = document.getElementById('cq-ov'); if (o) o.remove(); document.body.style.overflow = ''; }
+  window.cqClose = closeCraft; // 사이트 공통: 바깥 영역 클릭 닫기 훅
   function openCraft(cn) {
     closeCraft();
     const it = PERS.items.find(x => x.cn === cn);
@@ -541,6 +542,7 @@
   }
 
   function closeModal() { const m = $('cxModal'); if (m) m.remove(); selKey = null; document.body.classList.remove('cx-modal-open'); }
+  window.cxCloseModal = closeModal; // 사이트 공통: 바깥 영역 클릭 닫기 훅
   function renderDetail(it) {
     const old = $('cxModal'); if (old) old.remove();
     if (!it) { document.body.classList.remove('cx-modal-open'); return; }
