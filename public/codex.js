@@ -378,7 +378,7 @@
     const thumb = it.kind === 'ship' ? (it.img ? `<img class="cx-thumb" loading="lazy" src="${esc(it.img)}" alt="${esc(it.name)}" onerror="cxImgFail(this,'cx-thumb none')">` : '<span class="cx-thumb none">이미지 준비 중</span>') : '';
     return `<button class="cx-card${selKey === it.key ? ' sel' : ''}" data-key="${esc(it.key)}">
       ${thumb}<span class="cx-top">${sz}<span class="cx-gr ${grCls}">${esc(it.grade || '—')}</span></span>
-      <span class="cx-name">${esc(it.name)}</span>${it.kind === 'ship' ? `<span class="cx-cat">${esc(it.cat)}${it.large ? ' · 대형' : ''}</span>` : ''}
+      <span class="cx-name">${esc(it.name)}${isGV(it) ? GV_BADGE : ''}</span>${it.kind === 'ship' ? `<span class="cx-cat">${esc(it.cat)}${it.large ? ' · 대형' : ''}</span>` : ''}
       <span class="cx-mfr"${it.mfr ? ` style="color:${mfrColor(it.mfr)};font-weight:700"` : ''}>${esc(it.mfr || '')}</span>
       ${it.sub ? `<span class="cx-sub">${esc(it.sub)}</span>` : ''}
       <span class="cx-bars">${bars}</span>
@@ -543,18 +543,23 @@
 
   function closeModal() { const m = $('cxModal'); if (m) m.remove(); selKey = null; document.body.classList.remove('cx-modal-open'); }
   window.cxCloseModal = closeModal; // 사이트 공통: 바깥 영역 클릭 닫기 훅
+  // 지상차량 전용 무기(함선 장착 불가, 탱크 등 지상 차량 전용)
+  const GV_ONLY = new Set(['BEHR_Nova_BallisticGatling_S5', 'HRST_Nova_BallisticCannon_S5']);
+  const isGV = it => it.kind === 'weapon' && GV_ONLY.has(it.raw.class);
+  const GV_BADGE = ' <span class="badge" style="color:var(--warn)">🛞 지상차량전용</span>';
   function renderDetail(it) {
     const old = $('cxModal'); if (old) old.remove();
     if (!it) { document.body.classList.remove('cx-modal-open'); return; }
     const ssm = shipStatusMap(); const badge = it.kind === 'ship' && ssm && ssm.ships && ssm.ships[it.raw.class] && ssm.ships[it.raw.class].st === 'special'
       ? ' <span class="badge" style="color:var(--warn)">⚠ 특수</span>' : '';
+    const gvB = isGV(it) ? GV_BADGE : '';
     const img = it.kind === 'ship' ? (it.img ? `<img class="cx-m-img" src="${esc(it.img)}" alt="${esc(it.name)}" onerror="cxImgFail(this,'cx-m-img none')"><div class="cx-m-cred">이미지: RSI 공식 스토어</div>` : '<div class="cx-m-img none">이미지 준비 중</div>') : '';
     const extra = it.kind === 'missile' ? missileInfographic(it) : '';
     const head = it.kind === 'ship' ? `<div class="cx-d-sub"><b>${esc(it.cat)}</b>${it.large ? ' · 대형함(S5+ 임시 기준)' : ''} · ${esc(it.sub || '')}${it.mfr ? ` · <b style="color:${mfrColor(it.mfr)}">${esc(it.mfr)}</b>` : ''}</div>`
       : `<div class="cx-d-sub">${esc(it.sub || '')}${it.mfr ? ` · <b style="color:${mfrColor(it.mfr)}">${esc(it.mfr)}</b>` : ''}</div>`;
     const m = document.createElement('div');
     m.id = 'cxModal'; m.className = 'cx-modal-back';
-    m.innerHTML = `<div class="cx-modal panel" role="dialog" aria-modal="true"><h3>${esc(it.name)}${badge}<button class="modal-x cx-close" id="cxClose" aria-label="닫기">✕</button></h3>${img}${head}${extra}<table class="cx-d-table">${detailRows(it)}</table>`
+    m.innerHTML = `<div class="cx-modal panel" role="dialog" aria-modal="true"><h3>${esc(it.name)}${badge}${gvB}<button class="modal-x cx-close" id="cxClose" aria-label="닫기">✕</button></h3>${img}${head}${extra}<table class="cx-d-table">${detailRows(it)}</table>`
       + (it.kind === 'ship' ? `<button class="cx-fit-btn" id="cxFit">🛠️ 이 함선으로 피팅하기</button>` : shopHTML(it.raw.class)) + '</div>';
     document.body.appendChild(m); document.body.classList.add('cx-modal-open');
     $('cxClose').onclick = closeModal;
