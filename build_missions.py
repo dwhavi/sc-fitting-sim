@@ -156,10 +156,10 @@ def main():
             if isinstance(r.get('Amount'), (int, float)) and r['Amount'] != 0: e['a'].add(r['Amount'])
             if r.get('Tier'): e['t'].add(r['Tier'])
         for r in d.get('ReputationLost') or []:
-            k = (r.get('Faction'), r.get('Scope'))
-            if not k[0]: continue
-            e = g['replost'].setdefault(k, set())
-            if isinstance(r.get('Amount'), (int, float)): e.add(r['Amount'])
+            fac = r.get('Faction')
+            if not fac: continue
+            e = g['replost'].setdefault(fac, set())
+            if isinstance(r.get('Amount'), (int, float)) and r['Amount'] != 0: e.add(r['Amount'])
         rp = d.get('ReputationPrerequisite') or {}
         ms = rp.get('MinStanding') or d.get('MinStanding')
         mx = rp.get('MaxStanding') or d.get('MaxStanding')
@@ -221,11 +221,12 @@ def main():
             r = {'f': fac}
             if scope and scope != 'FactionReputation': r['s'] = scope
             if e['a']: r['a'] = sorted(e['a'])
-            if e['t'] and e['t'] != {'Undefined Name'}: r['t'] = sorted(e['t'])
+            tiers = sorted(e['t'] - {'Zero', 'Undefined Name'})
+            if tiers: r['t'] = tiers
             rep.append(r)
         if rep: m['rep'] = rep
         rl = []
-        for (fac, scope), amts in sorted(g['replost'].items()):
+        for fac, amts in sorted(g['replost'].items()):
             amts = sorted(a for a in amts if a is not None)
             if amts: rl.append({'f': fac, 'a': amts})
         if rl: m['replost'] = rl
