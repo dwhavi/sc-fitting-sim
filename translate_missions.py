@@ -155,6 +155,11 @@ def gtx(text):
             with urllib.request.urlopen(req, timeout=30) as r:
                 d = json.load(r)
             return ''.join(seg[0] for seg in d[0])
+        except urllib.error.HTTPError as e:
+            if e.code == 429:
+                time.sleep(10 * (attempt + 1))   # 레이트리밋: 길게 대기
+            else:
+                time.sleep(1.5 * (attempt + 1))
         except Exception:
             time.sleep(1.5 * (attempt + 1))
     return None
@@ -170,24 +175,26 @@ def main():
         try: done = json.load(open(OUT, encoding='utf-8')).get('ko', {})
         except Exception: done = {}
     todo = [s for s in uniq if h(s) not in done]
+    batch = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 0
+    if batch: todo = todo[:batch]
     print(f'전체 고유 설명 {len(uniq)}개, 기번역 {len(uniq)-len(todo)}개, 남음 {len(todo)}개', flush=True)
-    # 설명당 1요청 (청크 병합은 줄바꿈이 소실되어 폐기)
+    # 순차 실행 + 요청 간 대기 (무료 쿼터 보호, 사용자 지시 2026-11-30)
     ok = fail = 0
-    def work(s):
-        nonlocal ok, fail
+    for s in todo:
         prot, repl = protect(s)
         ko = gtx(prot)
-        with _lock:
-            if ko is None:
-                fail += 1
-                return
+        if ko is None:
+            fail += 1
+        else:
             done[h(s)] = restore(ko, repl)
             ok += 1
-            if ok % 40 == 0:
+            if ok % 20 == 0:
                 save(done)
                 print(f'진행 {ok}/{len(todo)} (실패 {fail})', flush=True)
-    with ThreadPoolExecutor(max_workers=8) as ex:
-        list(ex.map(work, todo))
+        time.sleep(1.2)
+        if fail >= 5 and ok == 0:
+            print('연속 실패 — 레이트리밋 지속으로 조기 중단', flush=True)
+            break
     save(done)
     print(f"완료: 성공 {ok}, 실패 {fail}, 미번역 {len([s for s in todo if h(s) not in done])} → {OUT}", flush=True)
 
