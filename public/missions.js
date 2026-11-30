@@ -33,6 +33,8 @@
     sysItems().forEach(m => { seen[m.c] = (seen[m.c] || 0) + 1; });
     return CAT_ORDER.filter(c => seen[c]).map(c => [c, seen[c]]);
   }
+  const GIVER_KO = {"Adagio Holdings": "아다지오 홀딩스", "Anya Sugari": "아냐 슈가리", "ArcCorp": "아크코프", "Baylor Ward": "베일러 워드", "Bit Zeros": "비트 제로스", "BlacJac Security": "블랙잭 시큐리티", "BlacJacBountyDepartment": "블랙잭 현상금 부서", "Bounty Hunters Guild": "현상금 사냥꾼 길드", "CIVILIAN DEFENSE FORCE INITIATIVE": "민간 방위군 이니셔티브", "Citizens For Prosperity": "번영을 위한 시민들", "Citizens for Prosperity": "번영을 위한 시민들", "Civilian Defense Force": "민간 방위군", "Clovus Darneely": "클로버스 다닐리", "Constantine Hurston": "콘스탄틴 허스턴", "Cornerstone Developments": "코너스톤 디벨롭먼츠", "Covalex": "코발렉스", "Covalex Independent Contractors": "코발렉스 독립 계약자", "Crusader Industries": "크루세이더 인더스트리즈", "Crusader Security": "크루세이더 시큐리티", "CrusaderBountyDepartment": "크루세이더 현상금 부서", "Dead Saints": "데드 세인츠", "Eckhart Security": "에크하트 시큐리티", "Ed Biollo": "에드 비올로", "FTL Courier": "FTL 택배", "Foxwell Enforcement": "폭스웰 인포스먼트", "Gilly's Flight School": "길리 비행학교", "Gloria Theolone": "글로리아 테올론", "Headhunters": "헤드헌터스", "Highpoint Wilderness Specialists": "하이포인트 야생 전문가", "Hockrow Agency": "호크로 에이전시", "How to Play Guide": "플레이 가이드", "Hurston Dynamics": "허스턴 다이내믹스", "Hurston Security": "허스턴 시큐리티", "HurstonBountyDepartment": "허스턴 현상금 부서", "InterSec Defense Solutions": "인터섹 방위 솔루션", "Jo Jangles (WIP)": "조 쟁글스 (WIP)", "Klescher Rehabilitation Facilities": "클레셔 교정 시설", "Ling Family Hauling": "링 패밀리 운송", "MT Protection Services": "MT 보호 서비스", "MicroTechBountyDepartment": "마이크로텍 현상금 부서", "Miles Eckhart": "마일스 에크하트", "MissionGiver_CovalexIndependentContractors": "코발렉스 독립 계약자", "MissionGiver_LingFamilyHauling": "링 패밀리 운송", "MissionGiver_RedWindLinehaul": "레드 윈드 라인홀", "N/A": "해당 없음", "NorthRock_Bounty": "노스록 현상금", "Northrock Service Group": "노스록 서비스 그룹", "Olympus Principal": "올림푸스 프린시펄", "Rayari Inc.": "라야리", "Rayari Incorporated": "라야리", "Recco Battaglia": "레코 바타글리아", "Red Wind Linehaul": "레드 윈드 라인홀", "Roberts Space Industries": "로버츠 스페이스 인더스트리즈", "Rough & Ready": "러프 앤 레디", "Ruto": "루토", "SENDER NOT FOUND": "발신자 불명", "Sam Besser": "샘 베서", "Shubin Interstellar": "슈빈 인터스텔라", "Tar Pits": "타르 핏츠", "Tecia \"Twitch\" Pacheco": "테시아 \"트위치\" 파체코", "Tecia Pacheco": "테시아 파체코", "Thrace Pinter": "트레이스 핀터", "Unified Distribution Management": "통합 유통 관리", "United Wayfarers Club": "유나이티드 웨이페어러스 클럽", "Vaughn": "본", "Wallace Klim": "월리스 클림", "Wikelo": "위켈로", "Wildstar Racing": "와일드스타 레이싱", "XenoThreat": "제노스렛", "microTech": "마이크로텍"};
+  const giverLabel = g => GIVER_KO[g] ? `${GIVER_KO[g]}[${g.replace(/^MissionGiver_/,'')}]` : g;
   function givers() {
     const seen = {};
     // 선택한 항성계 + 분류에 해당하는 미션의 발주처만 표시 (해석 안 된 '~mission(' 자리표시자 제외)
@@ -122,7 +124,7 @@
     $('msTabs').querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { cat = b.dataset.cat; renderTabs(); render(); });
     const gs = givers();
     if (giver !== 'all' && !gs.some(([g]) => g === giver)) giver = 'all';
-    $('msGiver').innerHTML = `<option value="all">발주처 전체</option>` + gs.map(([g, n]) => `<option value="${esc(g)}"${g === giver ? ' selected' : ''}>${esc(g)} (${n})</option>`).join('');
+    $('msGiver').innerHTML = `<option value="all">발주처 전체</option>` + gs.map(([g, n]) => `<option value="${esc(g)}"${g === giver ? ' selected' : ''}>${esc(giverLabel(g))} (${n})</option>`).join('');
   }
 
   function descBlock(m) {
