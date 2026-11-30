@@ -586,6 +586,43 @@
   function dbOk() { try { return typeof DB !== 'undefined' && !!DB; } catch (e) { return false; } }
   function shipStatusMap() { try { return typeof SHIP_STATUS !== 'undefined' ? SHIP_STATUS : null; } catch (e) { return null; } }
 
+  // ---- 미션도감 청사진 보상 → 스타도감 물품 팝업 연동 (미션 팝업 위에 한 번 더 표시) ----
+  const bpNorm = n => String(n || '').replace(/[\u00a0\u200b]/g, ' ').replace(/[\u201c\u201d]/g, '"').replace(/\s+/g, ' ').trim().toLowerCase();
+  let BPIDX = null;
+  async function bpLoad() {
+    try {
+      if (!PERS) PERS = await (await fetch('personal.json?v=4')).json();
+      if (!CRAFT) CRAFT = await (await fetch('crafting.json?v=1')).json();
+    } catch (e) { /* 개인 화기 연동만 비활성 */ }
+    if (!SMETA || !MMETA) { try { await ensureMeta(); } catch (e) { /* */ } }
+    if (BPIDX) return BPIDX;
+    const idx = new Map();
+    if (PERS && CRAFT) for (const it of PERS.items) {
+      if (!it.cn || !CRAFT.items[it.cn]) continue;
+      for (const n of [it.n].concat(it.vn || [])) { const k = bpNorm(n); if (!idx.has(k)) idx.set(k, { t: 'craft', cn: it.cn }); }
+    }
+    if (dbOk()) for (const cid of ['weapons', 'shields', 'powerplants', 'coolers', 'qds', 'missiles', 'racks', 'radars']) {
+      for (const it of itemsOf(cid)) { const k = bpNorm(it.name); if (!idx.has(k)) idx.set(k, { t: 'comp', cid, key: it.key }); }
+    }
+    if (dbOk()) BPIDX = idx;
+    return idx;
+  }
+  window.cxBpLinks = async function (names) {
+    const idx = await bpLoad(); const out = {};
+    for (const n of names) if (idx.has(bpNorm(n))) out[n] = true;
+    return out;
+  };
+  window.cxBpOpen = async function (name) {
+    const idx = await bpLoad(); const h = idx.get(bpNorm(name)); if (!h) return false;
+    if (h.t === 'craft') { openCraft(h.cn); const ov = document.getElementById('cq-ov'); if (ov) ov.style.zIndex = 70; return true; }
+    const it = itemsOf(h.cid).find(x => x.key === h.key); if (!it) return false;
+    renderDetail(it);
+    const m = $('cxModal'); if (m) m.style.zIndex = 70;
+    const keep = () => { closeModal(); document.body.classList.add('cx-modal-open'); };
+    const cx = $('cxClose'); if (cx) cx.onclick = keep;
+    return true;
+  };
+
   // app.js의 상단 메뉴가 스타도감을 열 때 호출
   window.codexShow = function () {
     if (!dbOk()) return; // DB 로드 전이면 app.js init 완료 후 다시 호출됨

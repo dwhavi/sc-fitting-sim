@@ -157,7 +157,7 @@
     row('수행 가능 평판', esc(reqText(m)));
     if (m.pre && m.pre.length) row('선행 미션', m.pre.map(x => esc(x)).join('<br>'));
     if (m.pret && m.pret.length) row('선행 조건(태그)', '<span class="ms-dim">' + m.pret.map(x => esc(x)).join(', ') + ' — 게임 데이터상 태그 조건, 정확한 대상 미션명은 데이터에 없음</span>');
-    if (m.bp && m.bp.length) row('청사진 보상', m.bp.map(b => esc(b.n) + (b.ch ? ' <span class="ms-dim">(획득 확률 ' + b.ch.map(c => Math.round(c * 100) + '%').join('/') + ')</span>' : '')).join('<br>'));
+    if (m.bp && m.bp.length) row('청사진 보상', m.bp.map(b => '<span data-bpn="' + esc(b.n) + '">' + esc(b.n) + '</span>' + (b.ch ? ' <span class="ms-dim">(획득 확률 ' + b.ch.map(c => Math.round(c * 100) + '%').join('/') + ')</span>' : '')).join('<br>'));
     if (m.loc && m.loc.length) row('수락 가능 지역', esc(m.loc.join(', ')));
     if (m.fl && m.fl.length) row('특이사항', esc(m.fl.join(' · ')));
     if (m.tm) row('소요 시간(데이터 기준)', m.tm[0] === m.tm[1] ? m.tm[0] + '분' : m.tm[0] + ' ~ ' + m.tm[1] + '분');
@@ -169,6 +169,16 @@
       <table class="cx-d-table">${rows.join('')}</table>
       <div class="cx-sub ms-note">출처: ${esc(DATA.meta.source)} · 게임 버전 ${esc(DATA.meta.gameVersion)}. 게임 파일 추출 값이라 실제 패치·서버 상태에 따라 다를 수 있습니다. 값이 없는 항목은 '데이터 없음'이며 추정값이 아닙니다.</div></div>`;
     document.body.appendChild(d); document.body.classList.add('cx-modal-open');
+    if (m.bp && m.bp.length && window.cxBpLinks) {
+      const spans = [...d.querySelectorAll('[data-bpn]')];
+      window.cxBpLinks(spans.map(s => s.dataset.bpn)).then(ok => {
+        spans.forEach(s => {
+          if (!ok[s.dataset.bpn] || !s.isConnected) return;
+          s.innerHTML = '<a href="#" class="ms-bplink" title="스타도감 상세 팝업 열기">' + s.innerHTML + ' 🔍</a>';
+          s.firstChild.onclick = ev => { ev.preventDefault(); window.cxBpOpen(s.dataset.bpn); };
+        });
+      }).catch(() => {});
+    }
     $('msClose').onclick = closeModal; // 바깥 영역 클릭 닫기는 공통 핸들러(app.js)가 처리
   }
 
