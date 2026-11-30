@@ -39,7 +39,7 @@
     const seen = {};
     // 선택한 항성계 + 분류에 해당하는 미션의 발주처만 표시 (해석 안 된 '~mission(' 자리표시자 제외)
     sysItems().filter(m => cat === 'all' || m.c === cat).forEach(m => (m.g || []).forEach(g => { if (!g.startsWith('~mission(')) seen[g] = (seen[g] || 0) + 1; }));
-    return Object.entries(seen).sort((a, b) => b[1] - a[1]);
+    return Object.entries(seen).sort((a, b) => giverLabel(a[0]).localeCompare(giverLabel(b[0]), 'ko'));
   }
   function filtered() {
     return sysItems().filter(m =>

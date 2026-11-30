@@ -101,7 +101,7 @@
       '<div class="sub">' + escHtml(curShip) + " · 현재 부품 구성과 전력 배분을 계정에 저장합니다.</div></div>" +
       '<div style="padding:12px 14px;display:flex;flex-direction:column;gap:10px">' +
       (myFits.length ? '<select id="cloudTarget" style="width:auto"><option value="">새 피팅으로 저장</option>' +
-        myFits.map((f) => '<option value="' + escHtml(f.id) + '">덮어쓰기 · ' + escHtml(f.name) + ' (' + escHtml(shipName(f.ship_slug)) + ')</option>').join("") + "</select>" : "") +
+        myFits.slice().sort((a, b) => String(a.name).localeCompare(String(b.name), 'ko', { numeric: true })).map((f) => '<option value="' + escHtml(f.id) + '">덮어쓰기 · ' + escHtml(f.name) + ' (' + escHtml(shipName(f.ship_slug)) + ')</option>').join("") + "</select>" : "") +
       '<label class="dim" style="font-size:11px">저장명</label>' +
       '<input id="cloudName" maxlength="100" placeholder="저장명 (피팅 이름)" value="' + escHtml(shipName(curShip) + " " + new Date().toLocaleDateString("ko-KR")) + '">' +
       '<label class="dim" style="font-size:11px">메모 (선택)</label>' +

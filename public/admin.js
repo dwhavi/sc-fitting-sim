@@ -71,9 +71,9 @@
     guildRoles = data.roles;
     const gsel = $("gradeRole");
     if (gsel) gsel.innerHTML = "<option value=''>Discord 역할 선택…</option>" +
-      guildRoles.map((r) => "<option value='" + esc(r.id) + "'>" + esc(r.name) + "</option>").join("");
+      guildRoles.slice().sort((a, b) => String(a.name).localeCompare(String(b.name), 'ko')).map((r) => "<option value='" + esc(r.id) + "'>" + esc(r.name) + "</option>").join("");
     sel.innerHTML = "<option value=''>Discord 역할 선택…</option>" +
-      guildRoles.map((r) => "<option value='" + esc(r.id) + "'>" + esc(r.name) + "</option>").join("");
+      guildRoles.slice().sort((a, b) => String(a.name).localeCompare(String(b.name), 'ko')).map((r) => "<option value='" + esc(r.id) + "'>" + esc(r.name) + "</option>").join("");
   }
 
   async function addMapping() {
@@ -141,7 +141,7 @@
     if (error) { $("groupList").innerHTML = '<span class="bad">불러오기 실패</span>'; return; }
     groups = data;
     $("mapGroup").innerHTML = "<option value=''>사이트 그룹 선택…</option>" +
-      groups.map((g) => "<option value='" + g.id + "'>" + esc(g.name) + "</option>").join("");
+      groups.slice().sort((a, b) => String(a.name).localeCompare(String(b.name), 'ko')).map((g) => "<option value='" + g.id + "'>" + esc(g.name) + "</option>").join("");
     if (!groups.length) {
       $("groupList").innerHTML = '<span class="dim">그룹이 없습니다. 먼저 만드세요.</span>';
       return;

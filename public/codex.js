@@ -321,15 +321,15 @@
     return arr.sort(by);
   }
 
-  const opts = (arr, cur, allLabel) => `<option value="">${allLabel}</option>` + arr.map(([v, l]) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(l)}</option>`).join('');
+  const opts = (arr, cur, allLabel) => `<option value="">${allLabel}</option>` + arr.slice().sort((a, b) => String(a[1]).localeCompare(String(b[1]), 'ko', { numeric: true })).map(([v, l]) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(l)}</option>`).join('');
   function buildHead() {
     $('cxTabs').innerHTML = CATS.map(c => `<button class="chip${c.id === cat ? ' on' : ''}" data-cat="${c.id}">${c.label}</button>`).join('');
     $('cxTabs').querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { cat = b.dataset.cat; selKey = null; fSize = cat === 'weapons' ? '3' : ''; fGrade = ''; fMfr = ''; fCat = ''; fType = ''; fCls = ''; group = COMP_CATS.includes(cat) ? 'cls' : 'auto'; sort = COMP_CATS.includes(cat) ? 'grade' : 'name'; buildHead(); renderGrid(); closeModal(); });
     if (cat === 'personal') { $('cxFilters').innerHTML = `<div id="pfTabsHost" style="flex:1 1 100%"></div><input id="cxQ" placeholder="검색 (이름·제조사)" value="${esc(q)}"><select id="pfSort"><option value="name">이름순</option><option value="dpm">분당 피해순</option><option value="mag">탄창당 피해순</option><option value="d">발당 피해순</option></select>`; $('pfSort').value = pfSort; $('pfSort').onchange = e => { pfSort = e.target.value; renderPersonal(); }; $('cxQ').addEventListener('input', e => { q = e.target.value.toLowerCase().trim(); renderGrid(); }); if (!PERS) fetch('personal.json?v=4').then(r => r.json()).then(d => { PERS = d; if (cat === 'personal') renderGrid(); }).catch(() => { $('cxGrid').innerHTML = '<div class="cx-empty">목록을 불러오지 못했습니다.</div>'; }); else renderPersonal(); return; }
     const arr = itemsOf(cat);
     const sizes = [...new Set(arr.map(it => String(it.size)))].sort((a, b) => Number(a) - Number(b));
-    const grades = [...new Set(arr.map(it => it.grade).filter(g => g && g.length <= 2))].sort();
-    const mfrs = [...new Set(arr.map(it => it.mfr).filter(Boolean))].sort();
+    const grades = [...new Set(arr.map(it => it.grade).filter(g => g && g.length <= 2))].sort((a, b) => a.localeCompare(b, 'ko', { numeric: true }));
+    const mfrs = [...new Set(arr.map(it => it.mfr).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ko'));
     let h = `<input id="cxQ" placeholder="검색 (이름·제조사)" value="${esc(q)}">`;
     if (cat === 'ships') {
       const cnt = {}; arr.forEach(it => { cnt[it.cat] = (cnt[it.cat] || 0) + 1; });
