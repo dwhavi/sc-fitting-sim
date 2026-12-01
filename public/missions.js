@@ -72,6 +72,13 @@
       return esc(r.f) + (r.s ? ' · ' + esc(r.s) : '') + (a ? ': <b>' + a + '</b>' : '') + (r.t ? ' <span class="ms-dim">(' + esc(r.t.join(', ')) + ')</span>' : '');
     }).join('<br>');
   }
+  function repCardText(m) {
+    if (!m.rep || !m.rep.length) return '데이터 없음';
+    return m.rep.map(r => {
+      const a = (r.a || []).map(x => '+' + fmt0(x)).join('/');
+      return esc(r.f) + (a ? ' ' + a : '');
+    }).join(' · ');
+  }
 
   function card(m, i) {
     const bp = (m.bp || []).length;
@@ -82,6 +89,7 @@
       <div class="cx-sub">${esc((m.g || []).join(', ') || '발주처 데이터 없음')}</div>
       <div class="pf-stats">
         <div><span>보상</span><b>${esc(rewardText(m))}</b></div>
+        <div><span>평판 획득</span><b class="ms-rep">${repCardText(m)}</b></div>
         <div><span>수행 가능 평판</span><b>${esc(reqText(m))}</b></div>
       </div>
       ${bp ? `<div class="ms-bp">📐 청사진 ${bp}종</div>` : ''}
