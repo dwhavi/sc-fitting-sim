@@ -4,7 +4,7 @@
 sub 소스 Item Type, d 발당 피해(damage_per_shot, 샷건은 소스가 펠릿 합산), r rpm(소스 top-level),
 c 탄창, mag 탄창당 피해(d*c), dpm 분당 피해(d*r, 재장전 제외 이론값), t 탄창 소진 시간(초, c/r*60).
 재장전 시간은 API에 없으므로 분당 피해는 재장전 제외."""
-import json, urllib.request, os
+import json, urllib.request, os, re
 URL = "https://api.star-citizen.wiki/api/weapons?page%5Bsize%5D=100&page%5Bnumber%5D="
 def fetch():
     out, n = [], 1
@@ -21,6 +21,11 @@ def build(L):
     for x in L:
         pw = x.get('personal_weapon') or {}
         ty = pw.get('type')
+        if not ty:  # 위키가 type/class를 비워둔 신규 무기(예: Verdict LMG): class_name에서 추정
+            m = re.match(r'^[a-z]+_(lmg|smg|rifle|sniper|shotgun|pistol)_(energy|ballistic)_', (x.get('class_name') or '').lower())
+            if m and x.get('classification', '').startswith('FPS.Weapon.') and pw.get('damage_per_shot'):
+                ty = {'lmg': 'LMG', 'smg': 'SMG', 'rifle': 'Rifle', 'sniper': 'Sniper Rifle', 'shotgun': 'Shotgun', 'pistol': 'Pistol'}[m.group(1)]
+                pw = dict(pw, type=ty, **({'class': 'Energy (Laser)'} if m.group(2) == 'energy' else {'class': 'Ballistic'}))
         knife = x.get('classification') == 'FPS.Weapon.Knife'
         if not (knife or ty in KIND or ty in OTHER): continue
         if 'reference' in (x.get('class_name') or '').lower(): continue  # 개발용 더미(탄창 99999)
