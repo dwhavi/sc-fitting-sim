@@ -1,0 +1,94 @@
+name: data-update
+
+# 매일: LIVE 게임 버전 확인 -> 바뀌었을 때만 데이터 재생성.
+# 매월 1일: 버전이 같아도 강제 재생성 (개인 화기, 구매처 등 위키/UEX 데이터 갱신).
+# 결과는 main 에 바로 넣지 않고 PR 로 올린다 (머지하면 Vercel 자동 배포).
+on:
+  schedule:
+    - cron: '17 19 * * *'   # 매일 04:17 KST
+    - cron: '47 19 1 * *'   # 매월 1일 04:47 KST (강제)
+  workflow_dispatch:
+    inputs:
+      force:
+        description: '버전이 같아도 강제로 재생성'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: data-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: 버전 확인
+        id: check
+        run: python3 scripts/check_update.py
+
+      - name: 갱신 여부 결정
+        id: decide
+        run: |
+          run=false; reason=none
+          if [ "${{ steps.check.outputs.changed }}" = "true" ]; then run=true; reason=patch; fi
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.force }}" = "true" ]; then run=true; reason=manual; fi
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "${{ github.event.schedule }}" = "47 19 1 * *" ]; then run=true; reason=monthly; fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "reason=$reason" >> "$GITHUB_OUTPUT"
+          echo "run=$run reason=$reason"
+
+      - name: 원본 동기화 + DB 재생성
+        if: steps.decide.outputs.run == 'true'
+        run: |
+          python3 sync_data.py
+          python3 build_db.py
+          python3 reconcile_slots.py
+          python3 enrich_turret_slots.py
+          python3 scripts/build_personal.py
+
+      - name: 구매처 갱신 (월간/수동만, 실패해도 계속)
+        if: steps.decide.outputs.run == 'true' && steps.decide.outputs.reason != 'patch'
+        continue-on-error: true
+        timeout-minutes: 10
+        run: python3 fetch_shops.py
+
+      - name: 테스트
+        if: steps.decide.outputs.run == 'true'
+        run: python3 -m unittest discover -s tests -v
+
+      - name: 변경 사항 PR 로 올리기
+        if: steps.decide.outputs.run == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$(git status --porcelain public)" ]; then
+            echo "데이터 변경 없음. PR 만들지 않음."; exit 0
+          fi
+          ver="${{ steps.check.outputs.version }}"
+          branch="data-update/$(date -u +%Y%m%d)-${{ steps.decide.outputs.reason }}"
+          git config user.name "sc-fitting-sim-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git checkout -B "$branch"
+          git add public
+          git commit -m "데이터 자동 갱신 (${{ steps.decide.outputs.reason }}, $ver)"
+          git push -f origin "$branch"
+          git diff --stat origin/main...HEAD > /tmp/stat.txt || true
+          body="자동 갱신 (사유: ${{ steps.decide.outputs.reason }}, 원본 버전 $ver).
+          순서: sync_data → build_db → reconcile_slots → enrich_turret_slots → build_personal, 이후 단위 테스트 통과.
+          머지하면 Vercel 이 자동 배포합니다. 머지 전에 함선 수치 변경분을 확인하세요.
+
+          \`\`\`
+          $(cat /tmp/stat.txt)
+          \`\`\`"
+          gh pr create --base main --head "$branch" --title "데이터 자동 갱신 ($ver, ${{ steps.decide.outputs.reason }})" --body "$body" \
+            || gh pr view "$branch" || echo "PR 생성 실패: 저장소 Settings > Actions 에서 'Allow GitHub Actions to create pull requests' 필요"
