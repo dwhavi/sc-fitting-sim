@@ -6,7 +6,7 @@ const path = require('node:path');
 const root = path.join(__dirname, '..');
 const db = JSON.parse(fs.readFileSync(path.join(root, 'public/db.json')));
 const slots = JSON.parse(fs.readFileSync(path.join(root, 'public/ship_slots.json'))).slots;
-const ctx = vm.createContext({console, window:{}, document:{getElementById:()=>null}, __db:db});
+const ctx = vm.createContext({console, window:{}, document:{getElementById:()=>null,addEventListener(){},querySelector:()=>null,querySelectorAll:()=>[]}, __db:db});
 const app = fs.readFileSync(path.join(root, 'public/app.js'), 'utf8').replace(/\binit\(\);\s*$/, '');
 vm.runInContext(app, ctx);
 vm.runInContext('DB = __db', ctx);

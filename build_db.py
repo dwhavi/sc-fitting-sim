@@ -224,8 +224,10 @@ def main():
             collect_stock(json.load(f).get('Loadout'))
 
     frozen = {}
+    prev_ships = {}
     if not a.no_freeze and os.path.exists(a.freeze_from):
         old = json.load(io.open(a.freeze_from, encoding='utf-8'))
+        prev_ships = {x['class']: x for x in old.get('ships', [])}
         for key in ('weapons', 'shields', 'powerplants', 'coolers', 'qds',
                     'racks', 'missiles', 'turrets', 'radars'):
             for e in old.get(key, []):
@@ -505,7 +507,24 @@ def main():
         #   emTotal/irTotal: 스톡 총합 (Shields 기준 + Quantum 별도)
         #   agility: 회전 °/s, accel: 가속도, ifcs: 속도 4종, thrust: 추력
         _eg = _em.get('EmGroupsShields') or {}
-        _wp = s.get('Weaponry') or {}
+        _wp = dict(s.get('Weaponry') or {})
+        # 2026-12: scunpacked 11-21 재추출부터 PilotDps 에 Tiburon 의 하드웨어 고정 특수 빔(미검증)이
+        # 합산된다. 라이브 DB/앱은 이 빔을 일반 DPS 에서 제외하므로 소스에 실린 specialWeapon 만큼 뺀다.
+        _blob = json.dumps(s)
+        for _w in weapons:
+            if _w.get('specialWeapon') and _w['class'] in _blob and _wp.get('PilotDps') is not None:
+                _wp['PilotDps'] = round(_wp['PilotDps'] - (_w.get('dps') or 0), 1)
+        # 2026-12: 소스 재추출이 파일럿/터렛 분배만 바꾸고 합계는 같은 경우(같은 게임 버전 안에서 발생),
+        # 앱의 파일럿/터렛 분류와 검증된 기존 분배를 유지한다. 합계가 달라졌다면 새 값을 쓴다.
+        _pv = prev_ships.get(klass)
+        if _pv:
+            for _pk, _tk, _P, _T in (('stockDps', 'turretDps', 'PilotDps', 'TurretDps'),
+                                     ('stockSus', 'turretSus', 'PilotSustainedDps', 'TurretSustainedDps'),
+                                     ('stockAlpha', 'turretAlpha', 'PilotAlpha', 'TurretAlpha')):
+                _ot = (_pv.get(_pk) or 0) + (_pv.get(_tk) or 0)
+                _nt = (_wp.get(_P) or 0) + (_wp.get(_T) or 0)
+                if _pv.get(_pk) is not None and abs(_ot - _nt) < 0.05:
+                    _wp[_P], _wp[_T] = _pv.get(_pk), _pv.get(_tk)
         _fw = _wp.get('FixedWeapons') or {}
         # P3: external extractor stock aggregates, not measured in-game results.
         #   stockDps/stockSus/stockAlpha = PilotDps/PilotSustainedDps/PilotAlpha

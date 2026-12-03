@@ -47,9 +47,15 @@ jobs:
           echo "reason=$reason" >> "$GITHUB_OUTPUT"
           echo "run=$run reason=$reason"
 
+      - uses: actions/setup-node@v4
+        if: steps.decide.outputs.run == 'true'
+        with:
+          node-version: '20'
+
       - name: 원본 동기화 + DB 재생성
         if: steps.decide.outputs.run == 'true'
         run: |
+          cp public/db.json /tmp/db_base.json
           python3 sync_data.py
           python3 build_db.py
           python3 reconcile_slots.py
@@ -62,9 +68,20 @@ jobs:
         timeout-minutes: 10
         run: python3 fetch_shops.py
 
-      - name: 테스트
+      - name: 테스트 (Python 필수)
         if: steps.decide.outputs.run == 'true'
         run: python3 -m unittest discover -s tests -v
+
+      # Node 테스트: 소스 커밋이 바뀌면 tests/source_stock.json 고정본과 어긋나는 것이 정상이다.
+      # 실패해도 PR 은 만들되 본문에 결과를 적는다 (머지 전 검토 대상).
+      - name: 테스트 (Node, 결과는 PR 본문에 기록)
+        if: steps.decide.outputs.run == 'true'
+        id: nodetest
+        continue-on-error: true
+        run: |
+          node tests/test_power.cjs
+          node tests/test_weapon_variants.cjs
+          node tests/test_radar.cjs
 
       - name: 변경 사항 PR 로 올리기
         if: steps.decide.outputs.run == 'true'
@@ -82,13 +99,17 @@ jobs:
           git add public
           git commit -m "데이터 자동 갱신 (${{ steps.decide.outputs.reason }}, $ver)"
           git push -f origin "$branch"
-          git diff --stat origin/main...HEAD > /tmp/stat.txt || true
-          body="자동 갱신 (사유: ${{ steps.decide.outputs.reason }}, 원본 버전 $ver).
-          순서: sync_data → build_db → reconcile_slots → enrich_turret_slots → build_personal, 이후 단위 테스트 통과.
-          머지하면 Vercel 이 자동 배포합니다. 머지 전에 함선 수치 변경분을 확인하세요.
-
-          \`\`\`
-          $(cat /tmp/stat.txt)
-          \`\`\`"
-          gh pr create --base main --head "$branch" --title "데이터 자동 갱신 ($ver, ${{ steps.decide.outputs.reason }})" --body "$body" \
+          python3 scripts/diff_summary.py /tmp/db_base.json public/db.json > /tmp/summary.md || true
+          if [ "${{ steps.nodetest.outcome }}" = "success" ]; then node_res="Node 테스트 통과"; else node_res="⚠ Node 테스트 실패: 소스 커밋이 바뀌면 tests/source_stock.json 고정본과 어긋납니다. 머지 전 tests/snapshot_source.py 로 고정본을 갱신하고 차이를 검토하세요."; fi
+          {
+            echo "자동 갱신 (사유: ${{ steps.decide.outputs.reason }}, 원본 버전 $ver)."
+            echo "순서: sync_data, build_db, reconcile_slots, enrich_turret_slots, build_personal. Python 테스트 통과. $node_res"
+            echo "머지하면 Vercel 이 자동 배포합니다. 아래 요약에서 함선 변경과 경고를 먼저 확인하세요."
+            echo
+            cat /tmp/summary.md
+            echo
+            echo '변경 파일:'
+            git diff --stat origin/main...HEAD | sed 's/^/    /'
+          } > /tmp/body.md
+          gh pr create --base main --head "$branch" --title "데이터 자동 갱신 ($ver, ${{ steps.decide.outputs.reason }})" --body-file /tmp/body.md \
             || gh pr view "$branch" || echo "PR 생성 실패: 저장소 Settings > Actions 에서 'Allow GitHub Actions to create pull requests' 필요"
