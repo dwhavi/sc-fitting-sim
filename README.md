@@ -32,6 +32,10 @@ enrich_turret_slots.py   터렛 호환 보강 (ship_slots.json 후처리)
 
 `data/raw/` 는 동기화된 프리스틴 원본이며 `.gitignore` 대상입니다 (`sync_data.py` 로 복구).
 
+## 데이터 자동 갱신 (GitHub Actions)
+
+매일 새 패치를 확인하고 파이썬 스크립트+테스트를 실행해 PR 로 올립니다. PR 은 자동 머지되지 않으며, 확인 후 머지하면 Vercel 이 자동 배포합니다. 동작 방식 전체 설명: [docs/AUTO_UPDATE.md](docs/AUTO_UPDATE.md)
+
 ## 패치 갱신 절차
 
 게임 패치로 밸런스가 바뀌면:
