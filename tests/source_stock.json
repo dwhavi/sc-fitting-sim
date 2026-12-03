@@ -1,5 +1,5 @@
 {
-  "sourceCommit": "f182b7f111279c9193df81927c9b4dbc8c4f3291",
+  "sourceCommit": "3cc8072b24df2a2d71eb6207708e2039f909b342",
   "version": "4.10.3-LIVE.13165946",
   "ships": {
     "AEGS_Avenger_Stalker": {
@@ -162,6 +162,14 @@
       "regen": 1204,
       "cooling": 68
     },
+    "AEGS_Tiburon": {
+      "file": "aegs_tiburon.json",
+      "pilotBurst": 28733.2,
+      "turretBurst": 3271.6,
+      "hp": 211200,
+      "regen": 40128,
+      "cooling": 112
+    },
     "AEGS_Vanguard_Harbinger": {
       "file": "aegs_vanguard_harbinger.json",
       "pilotBurst": 3203.3,
@@ -196,16 +204,16 @@
     },
     "ANVL_Arrow": {
       "file": "anvl_arrow.json",
-      "pilotBurst": 1494.4,
-      "turretBurst": 0,
+      "pilotBurst": 1091.2,
+      "turretBurst": 403.2,
       "hp": 3168,
       "regen": 602,
       "cooling": 68
     },
     "ANVL_Asgard": {
       "file": "anvl_asgard.json",
-      "pilotBurst": 3273.6,
-      "turretBurst": 2039,
+      "pilotBurst": 2182.4,
+      "turretBurst": 3130.2,
       "hp": 21120,
       "regen": 2006,
       "cooling": 138
@@ -252,16 +260,16 @@
     },
     "ANVL_Hornet_F7A": {
       "file": "anvl_hornet_f7a_mk1.json",
-      "pilotBurst": 4279.4,
-      "turretBurst": 0,
+      "pilotBurst": 2532,
+      "turretBurst": 1747.4,
       "hp": 4320,
       "regen": 820,
       "cooling": 52
     },
     "ANVL_Hornet_F7A_Mk2": {
       "file": "anvl_hornet_f7a_mk2.json",
-      "pilotBurst": 4719.2,
-      "turretBurst": 0,
+      "pilotBurst": 2532,
+      "turretBurst": 2187.2,
       "hp": 6336,
       "regen": 1204,
       "cooling": 68
@@ -284,40 +292,40 @@
     },
     "ANVL_Hornet_F7C_Wildfire": {
       "file": "anvl_hornet_f7c_wildfire.json",
-      "pilotBurst": 2176.8,
-      "turretBurst": 0,
+      "pilotBurst": 910.8,
+      "turretBurst": 1266,
       "hp": 4320,
       "regen": 820,
       "cooling": 52
     },
     "ANVL_Hornet_F7CM_Heartseeker": {
       "file": "anvl_hornet_f7cm_heartseeker.json",
-      "pilotBurst": 3169.5,
-      "turretBurst": 0,
+      "pilotBurst": 2732.1,
+      "turretBurst": 437.4,
       "hp": 6336,
       "regen": 1268,
       "cooling": 68
     },
     "ANVL_Hornet_F7CM_Mk2_Heartseeker": {
       "file": "anvl_hornet_f7cm_mk2_heartseeker.json",
-      "pilotBurst": 5467.8,
-      "turretBurst": 0,
+      "pilotBurst": 4376.6,
+      "turretBurst": 1091.2,
       "hp": 6336,
       "regen": 802.67,
       "cooling": 68
     },
     "ANVL_Hornet_F7CM": {
       "file": "anvl_hornet_f7cm.json",
-      "pilotBurst": 2800.2,
-      "turretBurst": 0,
+      "pilotBurst": 2362.8,
+      "turretBurst": 437.4,
       "hp": 6336,
       "regen": 1204,
       "cooling": 68
     },
     "ANVL_Hornet_F7CM_Mk2": {
       "file": "anvl_hornet_f7cm_mk2.json",
-      "pilotBurst": 4714.4,
-      "turretBurst": 0,
+      "pilotBurst": 3623.2,
+      "turretBurst": 1091.2,
       "hp": 6336,
       "regen": 802.67,
       "cooling": 68
@@ -356,16 +364,16 @@
     },
     "ANVL_Lightning_F8": {
       "file": "anvl_lightning_f8.json",
-      "pilotBurst": 5876.6,
-      "turretBurst": 0,
+      "pilotBurst": 4509.4,
+      "turretBurst": 1367.2,
       "hp": 14960,
       "regen": 2992,
       "cooling": 68
     },
     "ANVL_Lightning_F8C": {
       "file": "anvl_lightning_f8c.json",
-      "pilotBurst": 3266.6,
-      "turretBurst": 0,
+      "pilotBurst": 2610.4,
+      "turretBurst": 656.2,
       "hp": 14960,
       "regen": 2992,
       "cooling": 68
@@ -420,8 +428,8 @@
     },
     "ANVL_Liberator": {
       "file": "anvl_liberator.json",
-      "pilotBurst": 2515.8,
-      "turretBurst": 2454.8,
+      "pilotBurst": 2182.4,
+      "turretBurst": 2788.2,
       "hp": 211200,
       "regen": 40128,
       "cooling": 112
@@ -452,8 +460,8 @@
     },
     "ANVL_Valkyrie": {
       "file": "anvl_valkyrie.json",
-      "pilotBurst": 2727,
-      "turretBurst": 2585.6,
+      "pilotBurst": 1635.8,
+      "turretBurst": 3676.8,
       "hp": 21120,
       "regen": 2006,
       "cooling": 92
@@ -564,24 +572,24 @@
     },
     "CNOU_Mustang_Alpha": {
       "file": "cnou_mustang_alpha.json",
-      "pilotBurst": 656.2,
-      "turretBurst": 0,
+      "pilotBurst": 0,
+      "turretBurst": 656.2,
       "hp": 4320,
       "regen": 778,
       "cooling": 46
     },
     "CNOU_Mustang_Beta": {
       "file": "cnou_mustang_beta.json",
-      "pilotBurst": 656.2,
-      "turretBurst": 0,
+      "pilotBurst": 0,
+      "turretBurst": 656.2,
       "hp": 4320,
       "regen": 778,
       "cooling": 58
     },
     "CNOU_Mustang_Delta": {
       "file": "cnou_mustang_delta.json",
-      "pilotBurst": 1612.4,
-      "turretBurst": 0,
+      "pilotBurst": 956.2,
+      "turretBurst": 656.2,
       "hp": 6336,
       "regen": 1140,
       "cooling": 46
@@ -1028,40 +1036,40 @@
     },
     "MISC_Freelancer": {
       "file": "misc_freelancer.json",
-      "pilotBurst": 2734.4,
-      "turretBurst": 1091.2,
+      "pilotBurst": 0,
+      "turretBurst": 3825.6,
       "hp": 20000,
       "regen": 2533.33,
       "cooling": 68
     },
     "MISC_Freelancer_DUR": {
       "file": "misc_freelancer_dur.json",
-      "pilotBurst": 2006.8,
-      "turretBurst": 1091.2,
+      "pilotBurst": 0,
+      "turretBurst": 3098,
       "hp": 20000,
       "regen": 2533.33,
       "cooling": 68
     },
     "MISC_Freelancer_MAX": {
       "file": "misc_freelancer_max.json",
-      "pilotBurst": 2187.2,
-      "turretBurst": 1091.2,
+      "pilotBurst": 0,
+      "turretBurst": 3278.4,
       "hp": 20000,
       "regen": 2533.33,
       "cooling": 68
     },
     "MISC_Freelancer_MIS": {
       "file": "misc_freelancer_mis.json",
-      "pilotBurst": 2734.4,
-      "turretBurst": 1091.2,
+      "pilotBurst": 0,
+      "turretBurst": 3825.6,
       "hp": 21120,
       "regen": 2674.67,
       "cooling": 92
     },
     "MISC_Hull_A": {
       "file": "misc_hull_a.json",
-      "pilotBurst": 437.4,
-      "turretBurst": 0,
+      "pilotBurst": 0,
+      "turretBurst": 437.4,
       "hp": 7200,
       "regen": 1296,
       "cooling": 52
@@ -1092,8 +1100,8 @@
     },
     "MISC_Reliant": {
       "file": "misc_reliant.json",
-      "pilotBurst": 1312.4,
-      "turretBurst": 0,
+      "pilotBurst": 656.2,
+      "turretBurst": 656.2,
       "hp": 4320,
       "regen": 820,
       "cooling": 52
@@ -1124,16 +1132,16 @@
     },
     "MISC_Starfarer": {
       "file": "misc_starfarer.json",
-      "pilotBurst": 4102,
-      "turretBurst": 3818.2,
+      "pilotBurst": 0,
+      "turretBurst": 7920.2,
       "hp": 144000,
       "regen": 18240,
       "cooling": 104
     },
     "MISC_Starfarer_Gemini": {
       "file": "misc_starfarer_gemini.json",
-      "pilotBurst": 4102,
-      "turretBurst": 4637.2,
+      "pilotBurst": 0,
+      "turretBurst": 8739.2,
       "hp": 144000,
       "regen": 18240,
       "cooling": 112
@@ -1146,10 +1154,18 @@
       "regen": 13680,
       "cooling": 92
     },
+    "MISC_Starlancer_TAC": {
+      "file": "misc_starlancer_tac.json",
+      "pilotBurst": 7373.6,
+      "turretBurst": 5312.8,
+      "hp": 144000,
+      "regen": 27360,
+      "cooling": 60
+    },
     "MISC_Starlite": {
       "file": "misc_starlite.json",
-      "pilotBurst": 1312.4,
-      "turretBurst": 0,
+      "pilotBurst": 656.2,
+      "turretBurst": 656.2,
       "hp": 4320,
       "regen": 820,
       "cooling": 64
@@ -1556,8 +1572,8 @@
     },
     "RSI_Ursa_Rover": {
       "file": "rsi_ursa_rover.json",
-      "pilotBurst": 437.4,
-      "turretBurst": 0,
+      "pilotBurst": 0,
+      "turretBurst": 437.4,
       "hp": 720,
       "regen": 228,
       "cooling": 16
@@ -1641,22 +1657,6 @@
       "hp": 6336,
       "regen": 1204,
       "cooling": 68
-    },
-    "MISC_Starlancer_TAC": {
-      "file": "misc_starlancer_tac.json",
-      "pilotBurst": 7373.6,
-      "turretBurst": 5312.8,
-      "hp": 144000,
-      "regen": 27360,
-      "cooling": 60
-    },
-    "AEGS_Tiburon": {
-      "file": "aegs_tiburon.json",
-      "pilotBurst": 10733.2,
-      "turretBurst": 3271.6,
-      "hp": 211200,
-      "regen": 40128,
-      "cooling": 112
     }
   }
 }
