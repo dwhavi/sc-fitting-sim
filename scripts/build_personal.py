@@ -45,6 +45,30 @@ def build(L):
         items.append(it)
     return items
 import re, collections
+
+SD = "https://raw.githubusercontent.com/StarCitizenWiki/scunpacked-data/master/items/"
+DT = [('AlphaPhysical', '물리'), ('AlphaEnergy', '에너지'), ('AlphaDistortion', '디스토션'), ('AlphaThermal', '열'), ('AlphaBiochemical', '생화학'), ('AlphaStun', '스턴')]
+def attach_modes(items):
+    """발사 모드가 2개 이상인 무기에 모드별 수치(scunpacked-data stdItem.Weapon.Modes, 게임 파일 추출) 부착.
+    modes[]: f 발사형식, r rpm, d 발당 피해(소스값), p 펠릿 수, h 발당 열, dps 소스 DPS, ty 피해종류, su 스핀업(초), ammo 발당 탄 소모."""
+    for it in items:
+        cn = it.get('cn')
+        if not cn or it.get('k') in ('knife', None): continue
+        try:
+            r = urllib.request.Request(SD + cn + '.json', headers={'User-Agent': 'Mozilla/5.0'})
+            w = (json.load(urllib.request.urlopen(r, timeout=60))['Item']['stdItem'].get('Weapon') or {})
+        except Exception as e:
+            print('modes fetch fail', cn, e); continue
+        ms = w.get('Modes') or []
+        if len(ms) < 2: continue
+        out = []
+        for m in ms:
+            ty = '+'.join(k for key, k in DT if (m.get(key) or 0) > 0)
+            o = {'f': m.get('FireType'), 'r': m.get('RoundsPerMinute'), 'd': m.get('DamagePerShot'), 'p': m.get('PelletsPerShot'), 'h': m.get('HeatPerShot'), 'dps': m.get('Dps'), 'ty': ty}
+            su = (m.get('BarrelSpinTime') or {}).get('Up')
+            if su: o['su'] = su
+            out.append({k: v for k, v in o.items() if v is not None})
+        it['modes'] = out
 def stem(cn):
     m = re.match(r'^(.*?_\d\d)(?:_|$)', cn); return m.group(1) if m else cn
 def merge(items, craft):
@@ -81,8 +105,9 @@ if __name__ == '__main__':
     craft = json.load(open(cp))['items'] if os.path.exists(cp) else {}
     raw = len(items)
     items, rep = merge(items, craft)
-    print('raw', raw, 'merged', len(items), 'exceptions', rep)
+    attach_modes(items)
+    print('raw', raw, 'merged', len(items), 'exceptions', rep, 'multi-mode', sum(1 for i in items if i.get('modes')))
     ver = json.load(open(os.path.join(os.path.dirname(__file__), '..', 'public', 'personal.json')))['meta']['version']
-    meta = {'source': 'star-citizen.wiki API (api.star-citizen.wiki/api/weapons)', 'version': ver, 'count': len(items)}
+    meta = {'source': 'star-citizen.wiki API (api.star-citizen.wiki/api/weapons)', 'modes_source': 'scunpacked-data (game files, same 4.10.3-LIVE build)', 'version': ver, 'count': len(items)}
     json.dump({'meta': meta, 'items': items}, open(os.path.join(os.path.dirname(__file__), '..', 'public', 'personal.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
     print(len(items))

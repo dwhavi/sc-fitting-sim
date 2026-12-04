@@ -121,6 +121,12 @@
   function bindCraft(g) {
     g.querySelectorAll('[data-cqtoggle]').forEach(b => b.onclick = () => openCraft(b.dataset.cqtoggle));
   }
+  const PF_FT = { rapid: '연사', single: '단발', burst: '점사', sequence: '점사', charged: '차지', beam: '빔' };
+  function pfModes(it) {
+    if (!it.modes || it.modes.length < 2) return '';
+    const rows = it.modes.map((m, i) => `<tr><td>${i + 1}</td><td>${esc(PF_FT[m.f] || m.f || '')}${m.su ? ' <span class="cx-sub">(스핀업 ' + pfNum(m.su) + '초)</span>' : ''}</td><td>${m.r != null ? pfNum(m.r) : '–'}</td><td>${m.d != null ? pfNum(m.d) : '–'}${m.p > 1 ? ' <span class="cx-sub">×' + m.p + '펠릿</span>' : ''}</td><td>${m.dps != null ? pfNum(m.dps) : '–'}</td><td>${esc(m.ty || '–')}</td><td>${m.h != null ? pfNum(m.h) : '–'}</td></tr>`).join('');
+    return `<details class="pf-var pf-modes"><summary>🔀 발사 모드 ${it.modes.length}종 (전환 시 수치 변경)</summary><table class="pf-mt"><thead><tr><th>#</th><th>방식</th><th>rpm</th><th>피해</th><th>DPS</th><th>종류</th><th>열</th></tr></thead><tbody>${rows}</tbody></table><div class="cx-sub">출처: 게임 파일 추출(scunpacked-data, 4.10.3-LIVE). 모드 순서는 소스 기준이며 인게임 전환 순서와 같다고 확인되지 않았습니다. DPS는 소스값(재장전·열 제한 제외). 펠릿 무기의 발당 피해는 소스 표기 그대로입니다.</div></details>`;
+  }
   function pfCard(it, k) {
     const ico = k ? `<svg class="pf-ico sm" viewBox="0 0 160 72" aria-hidden="true">${PF_SVG[k]}</svg>` : '';
     const sub = (it.m && it.m !== 'Unknown' ? esc(it.m) : '제조사 미상') + (it.sub ? ' · ' + esc(KO_SUB[it.sub] || it.sub) : '');
@@ -131,7 +137,7 @@
     const vr = it.vn && it.vn.length ? `<details class="pf-var"><summary>닉네임·스킨 변형 ${it.vn.length}종 포함 (성능 동일)</summary><div class="cx-sub">${it.vn.map(esc).join('<br>')}</div></details>` : '';
     const has = CRAFT && it.cn && CRAFT.items[it.cn];
     const cb = has ? `<button class="chip pf-craft" data-cqtoggle="${esc(it.cn)}">🛠 제작 품질 보기</button>` : '';
-    return `<div class="cx-card pf-card" style="cursor:default">${ico}<div class="cx-name">${esc(it.n)}</div><div class="cx-sub">${sub}</div>${st}${cb}${vr}</div>`;
+    return `<div class="cx-card pf-card" style="cursor:default">${ico}<div class="cx-name">${esc(it.n)}</div><div class="cx-sub">${sub}</div>${st}${pfModes(it)}${cb}${vr}</div>`;
   }
   const SORTS = { name: '이름순', size: '사이즈순', perf: '주요 수치순' };
   const CAREER_ICON = { 'Combat': '⚔️', 'Ground': '🛞', 'Industrial': '⛏️', 'Competition': '🏁', 'Transporter': '🚚', 'Exploration': '🔭', 'Support': '🛟', 'Multi-Role': '🔀', 'Personal Transport': '🚐', 'Starter': '🌱' };
@@ -325,7 +331,7 @@
   function buildHead() {
     $('cxTabs').innerHTML = CATS.map(c => `<button class="chip${c.id === cat ? ' on' : ''}" data-cat="${c.id}">${c.label}</button>`).join('');
     $('cxTabs').querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { cat = b.dataset.cat; selKey = null; fSize = cat === 'weapons' ? '3' : ''; fGrade = ''; fMfr = ''; fCat = ''; fType = ''; fCls = ''; group = COMP_CATS.includes(cat) ? 'cls' : 'auto'; sort = COMP_CATS.includes(cat) ? 'grade' : 'name'; buildHead(); renderGrid(); closeModal(); });
-    if (cat === 'personal') { $('cxFilters').innerHTML = `<div id="pfTabsHost" style="flex:1 1 100%"></div><input id="cxQ" placeholder="검색 (이름·제조사)" value="${esc(q)}"><select id="pfSort"><option value="name">이름순</option><option value="dpm">분당 피해순</option><option value="mag">탄창당 피해순</option><option value="d">발당 피해순</option></select>`; $('pfSort').value = pfSort; $('pfSort').onchange = e => { pfSort = e.target.value; renderPersonal(); }; $('cxQ').addEventListener('input', e => { q = e.target.value.toLowerCase().trim(); renderGrid(); }); if (!PERS) fetch('personal.json?v=4').then(r => r.json()).then(d => { PERS = d; if (cat === 'personal') renderGrid(); }).catch(() => { $('cxGrid').innerHTML = '<div class="cx-empty">목록을 불러오지 못했습니다.</div>'; }); else renderPersonal(); return; }
+    if (cat === 'personal') { $('cxFilters').innerHTML = `<div id="pfTabsHost" style="flex:1 1 100%"></div><input id="cxQ" placeholder="검색 (이름·제조사)" value="${esc(q)}"><select id="pfSort"><option value="name">이름순</option><option value="dpm">분당 피해순</option><option value="mag">탄창당 피해순</option><option value="d">발당 피해순</option></select>`; $('pfSort').value = pfSort; $('pfSort').onchange = e => { pfSort = e.target.value; renderPersonal(); }; $('cxQ').addEventListener('input', e => { q = e.target.value.toLowerCase().trim(); renderGrid(); }); if (!PERS) fetch('personal.json?v=5').then(r => r.json()).then(d => { PERS = d; if (cat === 'personal') renderGrid(); }).catch(() => { $('cxGrid').innerHTML = '<div class="cx-empty">목록을 불러오지 못했습니다.</div>'; }); else renderPersonal(); return; }
     const arr = itemsOf(cat);
     const sizes = [...new Set(arr.map(it => String(it.size)))].sort((a, b) => Number(a) - Number(b));
     const grades = [...new Set(arr.map(it => it.grade).filter(g => g && g.length <= 2))].sort((a, b) => a.localeCompare(b, 'ko', { numeric: true }));
@@ -591,7 +597,7 @@
   let BPIDX = null;
   async function bpLoad() {
     try {
-      if (!PERS) PERS = await (await fetch('personal.json?v=4')).json();
+      if (!PERS) PERS = await (await fetch('personal.json?v=5')).json();
       if (!CRAFT) CRAFT = await (await fetch('crafting.json?v=1')).json();
     } catch (e) { /* 개인 화기 연동만 비활성 */ }
     if (!SMETA || !MMETA) { try { await ensureMeta(); } catch (e) { /* */ } }
